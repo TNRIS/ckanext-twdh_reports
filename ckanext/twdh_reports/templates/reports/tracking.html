@@ -1,0 +1,76 @@
+{% extends "page.html" %}
+
+{% block primary_content %}
+
+<h1>Dataset Tracking Report</h1>
+
+<p>
+    Generated:
+    {{ report.generated_at.strftime('%Y-%m-%d %H:%M CST') }}
+</p>
+
+<h3>Summary</h3>
+
+
+<table class="table table-bordered">
+    <tbody>
+        <tr>
+            <th>Total Datasets</th>
+            <td>{{ report.summary.total_datasets }}</td>
+        </tr>
+
+        <tr>
+            <th>Total Views</th>
+            <td>{{ report.summary.total_views }}</td>
+        </tr>
+
+        <tr>
+            <th>Recent Views (14 Days)</th>
+            <td>{{ report.summary.recent_views }}</td>
+        </tr>
+
+        <tr>
+            <th>Popular Datasets</th>
+            <td>{{ report.summary.popular }}</td>
+        </tr>
+
+        <tr>
+            <th>Never Viewed</th>
+            <td>{{ report.summary.never_viewed }}</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Dataset Details</h3>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Dataset</th>
+            <th>Total Views</th>
+            <th>Recent Views</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for dataset in report.datasets %}
+        <tr>
+            <td>
+                <a href="{{ h.url_for(
+                    'dataset.read',
+                    id=dataset.name
+                ) }}">
+                    {{ dataset.title }}
+                </a>
+            </td>
+
+            <td>{{ dataset.total }}</td>
+            <td>{{ dataset.recent }}</td>
+            <td>{{ dataset.status }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

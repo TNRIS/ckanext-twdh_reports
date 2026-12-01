@@ -18,6 +18,11 @@ import contextlib
 from ckan.lib.search import check, query_for
 from ckanext.datastore import helpers as datastore_helpers
 
+from ckanext.twdh_reports.tracking_report import (
+    get_tracking_report,
+)
+
+
 import logging
 
 log = logging.getLogger(__name__)
@@ -624,6 +629,37 @@ def handle_dataset_patch(id):
 
     return redirect(tk.h.url_for("/ckan-admin/approval-report"))
 
+def tracking_report_view():
+    context = cast(
+        Context,
+        {
+            "model": model,
+            "user": current_user.name,
+            "auth_user_obj": current_user,
+        }
+    )
+
+    try:
+        logic.check_access("sysadmin", context)
+    except logic.NotAuthorized:
+        base.abort(
+            403,
+            _("Need to be system administrator to administer")
+        )    
+    report = get_tracking_report()
+
+    return render_template(
+        "reports/tracking.html",
+        report=report,
+    )
+
+
+twdh_reports.add_url_rule(
+    "/reports/tracking",
+    endpoint="tracking",
+    view_func=tracking_report_view,
+    methods=["GET"],
+)
 
 twdh_reports.add_url_rule(
     "/ckan-admin/reports", "reports", reports, methods=["GET", "POST"]
