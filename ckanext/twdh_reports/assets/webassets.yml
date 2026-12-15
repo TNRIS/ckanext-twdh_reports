@@ -16,3 +16,4 @@ twdh_reports-css:
   contents:
     #- vendor/datatables.css
     - vendor/datatables.mark.css
+    - twdh_report.css

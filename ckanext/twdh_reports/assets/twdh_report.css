@@ -1,0 +1,8 @@
+/*
+body {
+  border-radius: 0;
+}
+*/
+table.dataTable td.email-column {
+    word-break: break-all;
+}
