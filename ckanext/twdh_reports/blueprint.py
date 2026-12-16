@@ -387,6 +387,7 @@ def resource_size_report():
         "total": 0,
         "within_limit": 0,
         "too_large": 0,
+        "zero_size": 0,
         "unknown": 0,
         "too_many_columns": 0,
         "unknown_columns": 0,
@@ -412,6 +413,13 @@ def resource_size_report():
         if dataset.get("type") != "dataset":
             continue
 
+        publication_status = (
+            "Published"
+            if not dataset.get("private")
+            and dataset.get("state") == "active"
+            else "Unpublished"
+        )
+
         for resource in dataset.get("resources", []):
 
             summary["total"] += 1
@@ -436,27 +444,47 @@ def resource_size_report():
             if size_bytes is None:
 
                 size_status = "Unknown"
-                size_display = "Unknown"
-
                 summary["unknown"] += 1
+
+            elif size_bytes == 0:
+
+                size_status = "Zero Size"
+                summary["zero_size"] += 1
 
             elif size_bytes > max_file_size:
 
                 size_status = "Too Large"
-                size_display = "{:.2f} MiB".format(
-                    size_bytes / (1024 * 1024)
-                )
-
                 summary["too_large"] += 1
 
             else:
 
                 size_status = "Within Limit"
+                summary["within_limit"] += 1
+
+            # Format resource size
+            if size_bytes is None:
+
+                size_display = "Unknown"
+
+            elif size_bytes == 0:
+
+                size_display = "0.00 MiB"
+
+            elif size_bytes < 1024:
+
+                size_display = "{} B".format(size_bytes)
+
+            elif size_bytes < 1024 * 1024:
+
+                size_display = "{:.2f} KiB".format(
+                    size_bytes / 1024
+                )
+
+            else:
+
                 size_display = "{:.2f} MiB".format(
                     size_bytes / (1024 * 1024)
                 )
-
-                summary["within_limit"] += 1
 
             # ----------------------------------
             # DataStore column count
@@ -487,7 +515,7 @@ def resource_size_report():
                 for view in resource_views
             )
 
-            
+
             if resource.get("datastore_active", False) and has_table_view:
 
                 try:
@@ -523,7 +551,7 @@ def resource_size_report():
             # ----------------------------------
 
             has_issue = (
-                size_status in ("Too Large", "Unknown")
+                size_status in ("Too Large","Zero Size","Unknown")
                 or column_status in ("Too Many", "Unknown")
             )
 
@@ -542,8 +570,10 @@ def resource_size_report():
                     "dataset_name": dataset.get("name"),
                     "resource": (
                         resource.get("name")
+                        or "Unnamed Resource"
                     ),
                     "resource_id": resource.get("id"),
+                    "publication_status": publication_status,
                     "format": resource.get("format") or "Unknown",
                     "size_bytes": size_bytes,
                     "size_display": size_display,

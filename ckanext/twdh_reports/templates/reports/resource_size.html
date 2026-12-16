@@ -5,7 +5,7 @@
   <h2>{{ _('Resource Size Report') }}</h2>
 
   <p>
-    {{ _('Lists resource sizes and DataStore column counts, highlighting resources that exceed configured limits or have unknown values.') }}
+    {{ _('Lists resource sizes and DataStore column counts, highlighting resources that exceed configured limits, have zero size, or have unknown values.') }}
   </p>
 
   <p>
@@ -31,6 +31,10 @@
       <tr>
         <th>Too Large</th>
         <td>{{ summary.too_large }}</td>
+      </tr>
+      <tr>
+        <th>Zero Size Resources</th>
+        <td>{{ summary.zero_size }}</td>
       </tr>
       <tr>
         <th>Unknown Size</th>
@@ -60,6 +64,7 @@
       <thead>
         <tr>
           <th>Dataset</th>
+          <th>Publication Status</th>
           <th>Format</th>
           <th>Size</th>
           <th>Size Status</th>
@@ -82,6 +87,8 @@
               {% endif %}
             </td>
 
+            <td>{{ resource.publication_status }}</td>
+
             <td>{{ resource.format }}</td>
 
             <td>{{ resource.size_display }}</td>
@@ -90,6 +97,10 @@
               {% if resource.size_status == "Too Large" %}
                 <span class="text-danger">
                   <strong>Too Large</strong>
+                </span>
+              {% elif resource.size_status == "Zero Size" %}
+                <span class="text-danger">
+                  <strong>Zero Size</strong>
                 </span>
               {% elif resource.size_status == "Unknown" %}
                 <span class="text-warning">
@@ -161,12 +172,17 @@
       {% block admin_report_help %}
 
         <p>
-          {{ _('Displays resource sizes and DataStore column counts, highlighting resources that exceed the configured limits.') }}
+          {{ _('Displays resource sizes and DataStore column counts, highlighting resources that exceed configured limits, have zero size, or have unknown values.') }}
         </p>
 
         <p>
           <strong>{{ _('Too Large:') }}</strong>
           {{ _('Resource size exceeds the configured maximum file size.') }}
+        </p>
+
+        <p>
+          <strong>{{ _('Zero Size:') }}</strong>
+          {{ _('The stored resource size is zero bytes, which may indicate an empty file or an issue retrieving the resource.') }}
         </p>
 
         <p>
@@ -182,6 +198,16 @@
         <p>
           <strong>{{ _('N/A:') }}</strong>
           {{ _('Column count is not applicable because the resource is not DataStore-enabled.') }}
+        </p>
+
+        <p>
+          <strong>{{ _('Published:') }}</strong>
+          {{ _('The resource belongs to an active, publicly available dataset.') }}
+        </p>
+
+        <p>
+          <strong>{{ _('Unpublished:') }}</strong>
+          {{ _('The resource belongs to a private or unpublished dataset.') }}
         </p>
 
       {% endblock %}
