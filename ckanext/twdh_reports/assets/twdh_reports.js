@@ -26,7 +26,12 @@ ckan.module('twdh_reports', function ($) {
                     pageLength: 10,
                     stateSave: true,
                     orderCellsTop: true,
-                    autoWidth: true,
+                    autoWidth: false,
+
+                    language: {
+                        lengthMenu: "Entries per Page _MENU_",
+                        search: "Search:"
+                    },
                     
                     // Column Definitions
                     columnDefs: [
@@ -54,7 +59,9 @@ ckan.module('twdh_reports', function ($) {
                         },
                         {
                             targets: 3,
-                            data: "email"
+                            data: "email", 
+                            className: "email-column",
+                            width: "100px"
                         },
                         {
                             targets: 4,
@@ -87,7 +94,7 @@ ckan.module('twdh_reports', function ($) {
                     
                     // DOM structure
                     dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>' +
-                         '<"row"<"col-sm-12 col-md-6"B>>' +
+                         '<"row mt-1"<"col-sm-12 col-md-6"B>>' +
                          '<"row"<"col-sm-12"tr>>' +
                          '<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
 
@@ -95,10 +102,10 @@ ckan.module('twdh_reports', function ($) {
                     buttons: [
                         {
                             extend: 'csv',
-                            text: '<i class="fa fa-file-text-o"></i> CSV',
+                            text: '<i class="fa fa-file-alt"></i> CSV',
                             className: 'btn btn-default',
                             exportOptions: {
-                                columns: ':visible'
+                                columns: [0, 1, 2, 3, 4, 5]
                             }
                         },
                         {
@@ -122,7 +129,7 @@ ckan.module('twdh_reports', function ($) {
                             text: '<i class="fa fa-print"></i> Print',
                             className: 'btn btn-default',
                             exportOptions: {
-                                columns: ':visible'
+                                columns: [0, 1, 2, 3, 4, 5]
                             }
                         }
                     ],
