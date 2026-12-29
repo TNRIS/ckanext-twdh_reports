@@ -49,7 +49,11 @@
       <dt><a href="{{ h.url_for('twdh_reports.tracking') }}" title="{{ _('Dataset Tracking Report') }}">Dataset Tracking Report</a>
         <dd>{{ _('Displays dataset tracking statistics, including total views, recent views, popular datasets, and datasets with no recorded activity.') }}</dd>
       </dt> 
-       
+      
+      <dt><a href="{{ h.url_for('twdh_reports.organization_report') }}" title="{{ _('Organization Report') }}">{{ _('Organization Report') }}</a>
+        <dd>{{ _('Activate or temporarily deactivate organizations and their associated datasets and applications.') }}</dd>
+      </dt>
+
     {% endblock report_toc %}
   </dl>
 
