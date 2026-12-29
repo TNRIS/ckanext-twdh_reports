@@ -1,0 +1,196 @@
+{% extends "page.html" %}
+
+{% block scripts %}
+    {{ super() }}
+    {% if h.check_access('sysadmin') %}
+        {% asset 'twdh_reports/twdh_reports-js' %}
+    {% endif %}
+{% endblock scripts %}
+
+{% block styles %}
+    {{ super() }}
+    {% if h.check_access('sysadmin') %}
+        {% asset 'twdh_reports/twdh_reports-css' %}
+    {% endif %}
+{% endblock styles %}
+
+
+{% block primary_content_inner %}
+
+  <h2>{{ _('Organization Report') }}</h2>
+
+  <p>
+    {{ _('Manage the public availability of organizations and their
+         associated datasets and applications.') }}
+  </p>
+
+  <h3>{{ _('Summary') }}</h3>
+
+  <table class="table table-bordered table-striped">
+    <tbody>
+      <tr>
+        <th>{{ _('Total Organizations') }}</th>
+        <td>{{ summary.total }}</td>
+      </tr>
+      <tr>
+        <th>{{ _('Active Organizations') }}</th>
+        <td>{{ summary.active }}</td>
+      </tr>
+      <tr>
+        <th>{{ _('Inactive Organizations') }}</th>
+        <td>{{ summary.inactive }}</td>
+      </tr>
+      <tr>
+        <th>{{ _('Index Sync Pending') }}</th>
+        <td>{{ summary.sync_pending }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>{{ _('Organizations') }}</h3>
+
+  <div class="table-responsive">
+
+    <table
+      id="organization-report-table"
+      class="table table-striped table-bordered"
+      data-module="twdh-organization-report">
+
+      <thead>
+        <tr>
+          <th>{{ _('Organization') }}</th>
+          <th>{{ _('Datasets') }}</th>
+          <th>{{ _('Applications') }}</th>
+          <th>{{ _('Public Status') }}</th>
+          <th>{{ _('Action') }}</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        {% for org in organizations %}
+
+          <tr>
+
+            <td>
+              <a href="{{ h.url_for('organization.read', id=org.name) }}">
+                {{ org.title }}
+              </a>
+            </td>
+
+            <td>{{ org.datasets }}</td>
+            <td>{{ org.applications }}</td>
+
+            <td>
+
+              {% if org.public_status == "active" %}
+                <span class="badge bg-success">
+                  {{ _('Active') }}
+                </span>
+              {% else %}
+                <span class="badge bg-danger">
+                  {{ _('Inactive') }}
+                </span>
+              {% endif %}
+
+              {% if org.sync_pending %}
+                <span class="badge bg-warning text-dark">
+                  {{ _('Index Sync Pending') }}
+                </span>
+              {% endif %}
+
+            </td>
+
+            <td>
+
+              {% if org.sync_pending %}
+
+                {% set next_status = org.public_status %}
+                {% set button_class = "btn-warning" %}
+                {% set button_text = _("Retry Index Sync") %}
+                {% set button_icon = "fa-rotate" %}
+                {% set message = _("Retry search index synchronization?") %}
+
+              {% elif org.public_status == "active" %}
+
+                {% set next_status = "inactive" %}
+                {% set button_class = "btn-danger" %}
+                {% set button_text = _("Deactivate") %}
+                {% set button_icon = "fa-ban" %}
+                {% set message = _("Temporarily deactivate this organization
+                                    and all its datasets and applications?") %}
+
+              {% else %}
+
+                {% set next_status = "active" %}
+                {% set button_class = "btn-success" %}
+                {% set button_text = _("Activate") %}
+                {% set button_icon = "fa-check" %}
+                {% set message = _("Reactivate this organization and restore
+                                    previous package visibility?") %}
+
+              {% endif %}
+
+              <form method="post"
+                    action="{{ h.url_for('twdh_reports.organization_report') }}"
+                    data-module="confirm-organization-status"
+                    data-message="{{ message }}">
+
+                {{ h.csrf_input() }}
+
+                <input type="hidden"
+                       name="organization_id"
+                       value="{{ org.id }}">
+
+                <input type="hidden"
+                       name="public_status"
+                       value="{{ next_status }}">
+
+                <button type="submit"
+                        class="btn btn-sm {{ button_class }}">
+
+                  <i class="fa-solid {{ button_icon }}"
+                     aria-hidden="true"></i>
+
+                  {{ button_text }}
+
+                </button>
+
+              </form>
+
+            </td>
+
+          </tr>
+
+        {% endfor %}
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+{% endblock %}
+
+
+{% block secondary_content %}
+
+  <div class="module module-narrow module-shallow">
+
+    <h2 class="module-heading">
+      {{ _('Organization Report') }}
+    </h2>
+
+    <div class="module-content">
+      <p>
+        {{ _('Activate or temporarily deactivate organizations without
+             deleting their datasets, applications, or memberships.') }}
+      </p>
+    </div>
+
+    {% snippet 'reports/snippets/other_reports.html',
+       current_report="organization" %}
+
+  </div>
+
+{% endblock %}

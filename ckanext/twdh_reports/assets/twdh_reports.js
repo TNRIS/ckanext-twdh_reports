@@ -165,3 +165,84 @@ ckan.module('twdh_reports', function ($) {
         }
     };
 });
+
+ckan.module('confirm-organization-status', function ($) {
+
+    return {
+
+        initialize: function () {
+
+            this.el.on('submit', function (event) {
+
+                if (!window.confirm($(this).data('message'))) {
+                    event.preventDefault();
+                    return;
+                }
+
+                $(this).find('button[type="submit"]').prop('disabled', true);
+
+            });
+
+        }
+
+    };
+
+});
+
+ckan.module('twdh-organization-report', function ($) {
+
+    return {
+
+        initialize: function () {
+
+            $(this.el).DataTable({
+
+                pageLength: 10,
+                stateSave: true,
+                autoWidth: false,
+                order: [[0, 'asc']],
+
+                language: {
+                    lengthMenu: "Entries per Page _MENU_",
+                    search: "Search:"
+                },
+
+                columnDefs: [
+                    {
+                        targets: -1,
+                        orderable: false,
+                        searchable: false
+                    }
+                ],
+
+                dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>' +
+                     '<"row mt-1"<"col-sm-12 col-md-6"B>>' +
+                     '<"row"<"col-sm-12"tr>>' +
+                     '<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
+
+                buttons: [
+                    {
+                        extend: 'csv',
+                        text: '<i class="fa-solid fa-file-csv"></i> CSV',
+                        className: 'btn btn-default',
+                        exportOptions: {
+                            columns: [0, 1, 2, 3]
+                        }
+                    },
+                    {
+                        extend: 'print',
+                        text: '<i class="fa-solid fa-print"></i> Print',
+                        className: 'btn btn-default',
+                        exportOptions: {
+                            columns: [0, 1, 2, 3]
+                        }
+                    }
+                ]
+
+            });
+
+        }
+
+    };
+
+});

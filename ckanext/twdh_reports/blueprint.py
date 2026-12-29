@@ -22,6 +22,12 @@ from ckanext.twdh_reports.tracking_report import (
     get_tracking_report,
 )
 
+from sqlalchemy import func
+from collections import Counter
+from ckan.lib import helpers as h
+from ckanext.twdh_reports.helpers import get_search_index_issues
+import ckanext.twdh_schema.helpers as twdh_schema_helpers
+
 
 import logging
 
@@ -31,50 +37,7 @@ twdh_reports = Blueprint("twdh_reports", __name__, template_folder="templates")
 
 
 def get_search_index_report_context():
-
-    package_query = query_for(model.Package)
-
-    pkgs_q = model.Session.query(model.Package).filter_by(state=model.State.ACTIVE)
-    pkgs = {pkg.id for pkg in pkgs_q}
-    indexed_pkgs = set(package_query.get_all_entity_ids(max_results=len(pkgs)))
-    pkgs_not_indexed = pkgs - indexed_pkgs
-    unindexed = []
-    for pkg_id in pkgs_not_indexed:
-        pkg = model.Session.query(model.Package).get(pkg_id)
-        assert pkg
-        unindexed.append(
-            {
-                "modified": pkg.metadata_modified.strftime("%Y-%m-%d"),
-                "name": pkg.name,
-                "title": pkg.title,
-            }
-        )
-
-    return unindexed
-
-    """
-    stdout_buffer = io.StringIO()
-    stderr_buffer = io.StringIO()
-
-    search_index_status = "OK"
-    search_index_error = None
-
-    try:
-        with contextlib.redirect_stdout(stdout_buffer):
-            with contextlib.redirect_stderr(stderr_buffer):
-                _check()
-
-    except Exception:
-        search_index_status = "FAILED"
-        search_index_error = traceback.format_exc()
-
-    return {
-        "search_index_status": search_index_status,
-        "search_index_stdout": stdout_buffer.getvalue() or "(empty)",
-        "search_index_stderr": stderr_buffer.getvalue() or "(empty)",
-        "search_index_error": search_index_error,
-    }
-    """
+    return get_search_index_issues()
 
 
 def get_tags_report_context():
@@ -347,6 +310,138 @@ def search_index():
 
     return render_template("reports/search_index.html", pkgs=pkgs)
 
+
+def organization_report():
+    """Report organization public status."""
+
+    context = cast(
+        Context,
+        {
+            "model": model,
+            "user": current_user.name,
+            "auth_user_obj": current_user,
+        }
+    )
+
+    try:
+        logic.check_access("sysadmin", context)
+
+    except logic.NotAuthorized:
+        base.abort(
+            403,
+            _("Need to be system administrator to administer")
+        )
+
+    if request.method == "POST":
+
+        data_dict = {
+            "id": request.form.get("organization_id"),
+            "public_status": request.form.get("public_status")
+        }
+
+        try:
+
+            result = logic.get_action(
+                "organization_set_public_status"
+            )(context, data_dict)
+
+            if result["index_synced"]:
+                h.flash_success(
+                    _("Organization public status successfully updated.")
+                )
+
+            else:
+                h.flash_error(
+                    _("Organization status was updated, but search index "
+                      "synchronization failed. Please retry.")
+                )
+
+        except logic.ValidationError as e:
+            h.flash_error(str(e.error_dict))
+
+        except logic.NotAuthorized:
+            base.abort(403, _("Not authorized"))
+
+        except logic.NotFound:
+            base.abort(404, _("Organization was not found"))
+
+        return h.redirect_to("twdh_reports.organization_report")
+
+    # Include both active and temporarily deactivated organizations.
+    query = model.Session.query(model.Group)
+
+    query = query.filter(
+        model.Group.is_organization == True
+    )
+
+    query = query.filter(
+        model.Group.state == model.State.ACTIVE
+    )
+
+    organizations = query.order_by(model.Group.title).all()
+
+    # Retrieve package counts for all organizations.
+    query = model.Session.query(
+        model.Package.owner_org,
+        model.Package.type,
+        func.count(model.Package.id)
+    )
+
+    query = query.filter(
+        model.Package.state != model.State.DELETED
+    )
+
+    query = query.group_by(
+        model.Package.owner_org,
+        model.Package.type
+    )
+
+    package_counts = Counter({
+        (org_id, package_type): count
+        for org_id, package_type, count in query.all()
+    })
+
+    summary = {
+        "total": len(organizations),
+        "active": 0,
+        "inactive": 0,
+        "sync_pending": 0,
+    }
+
+    organization_rows = []
+
+    for org in organizations:
+
+        public_status = (
+            twdh_schema_helpers.get_organization_public_status(org.id)
+        )
+
+        sync_pending = (
+            org.extras.get(
+                twdh_schema_helpers.ORG_SYNC_PENDING_KEY
+            ) == "true"
+        )
+
+        summary[public_status] += 1
+
+        if sync_pending:
+            summary["sync_pending"] += 1
+
+        organization_rows.append({
+            "id": org.id,
+            "name": org.name,
+            "title": org.title or org.name,
+            "public_status": public_status,
+            "datasets": package_counts[(org.id, "dataset")],
+            "applications": package_counts[(org.id, "application")],
+            "sync_pending": sync_pending,
+        })
+
+    return render_template(
+        "reports/organization.html",
+        organizations=organization_rows,
+        summary=summary
+    )
 
 def resource_size_report():
     """
@@ -676,7 +771,9 @@ twdh_reports.add_url_rule(
 )
 twdh_reports.add_url_rule("/ckan-admin/search-index", "search_index", search_index)
 twdh_reports.add_url_rule("/ckan-admin/resource-size-report","resource_size_report",resource_size_report)
-
+twdh_reports.add_url_rule("/ckan-admin/organization-report","organization_report",organization_report,
+    methods=["GET", "POST"]
+)
 
 def get_blueprint():
     return twdh_reports
